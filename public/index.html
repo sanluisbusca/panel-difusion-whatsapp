@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Panel de campañas — San Luis Busca</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --paper: #F2F5F1;
+    --ink: #122B22;
+    --emerald: #0E8F63;
+    --emerald-deep: #0A6B4A;
+    --amber: #D98B2B;
+    --slate: #5E6E67;
+    --line: #D8DFD9;
+    --card: #FFFFFF;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 24px 60px; }
+
+  header {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--emerald-deep);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 12px;
+  }
+
+  #dropzone {
+    border: 1.5px dashed var(--line);
+    border-radius: 8px;
+    padding: 22px 16px;
+    text-align: center;
+    cursor: pointer;
+    background: #FAFBFA;
+    transition: all .15s ease;
+  }
+  #dropzone.drag { border-color: var(--emerald); background: #EAF5EF; }
+  #dropzone p { margin: 8px 0 2px; font-size: 13.5px; }
+  #dropzone .hint { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--slate); }
+  #fileInfo { margin-top: 12px; font-size: 12.5px; color: var(--slate); }
+
+  #contactList { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .contact-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-radius: 6px; background: #FAFBFA; border: 1px solid var(--line);
+  }
+  .contact-row.sent { background: #EAF5EF; border-color: #BFE3D0; }
+  .contact-row .name { font-size: 13px; font-weight: 500; }
+  .contact-row .meta { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--slate); display: block; }
+  .status-icon { font-size: 14px; }
+
+  label.field-label { font-size: 12px; color: var(--slate); display: block; margin-bottom: 4px; }
+  input[type=text], textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+    font-size: 13.5px; font-family: 'IBM Plex Sans', sans-serif; outline: none; background: #FAFBFA; color: var(--ink);
+    margin-bottom: 12px;
+  }
+  input[type=text]:focus, textarea:focus { border-color: var(--emerald); }
+
+  .preview-box {
+    background: #E9EDE4; border-radius: 10px; padding: 18px; border: 1px solid var(--line); margin-bottom: 20px;
+  }
+  .preview-bubble {
+    background: #DCF3E4; border-radius: 10px 10px 10px 2px; padding: 10px 12px;
+    font-size: 13.5px; max-width: 88%; color: #1A2E23; line-height: 1.45;
+  }
+
+  button#sendBtn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 13px 20px; border-radius: 8px; border: none;
+    background: var(--emerald); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button#sendBtn:disabled { background: #A9C7B8; cursor: default; }
+
+  .note {
+    font-size: 11.5px; color: var(--slate); line-height: 1.5;
+    border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px;
+  }
+  code { font-family: 'IBM Plex Mono', monospace; background: #eef1ee; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">San Luis Busca · Difusión</div>
+      <h1>Panel de campañas</h1>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div>
+      <div class="card">
+        <h2>Base de contactos</h2>
+        <div id="dropzone">
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" />
+          <p>Arrastrá tu Excel acá, o hacé click para elegirlo</p>
+          <div class="hint">columnas: nombre · telefono · comercio</div>
+        </div>
+        <div id="fileInfo"></div>
+      </div>
+
+      <div class="card" id="listCard" style="display:none">
+        <h2>Lista (<span id="listCount">0</span>)</h2>
+        <div id="contactList"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div class="card">
+        <h2>Mensaje de la promo</h2>
+        <label class="field-label">Nombre de la plantilla aprobada por Meta</label>
+        <input type="text" id="templateName" placeholder="ej: promo_semanal" />
+        <label class="field-label">Texto de referencia (para la vista previa — debe coincidir con tu plantilla aprobada)</label>
+        <textarea id="templateText" rows="4">Hola {nombre} 👋 desde {comercio} tenemos una promo esta semana. ¡No te la pierdas!</textarea>
+        <div class="note">La plantilla real (con sus variables numeradas {{1}}, {{2}}) tiene que estar creada y aprobada en Meta Business Manager antes de poder mandarla. Este campo de texto es solo para que veas la vista previa acá.</div>
+      </div>
+
+      <div class="preview-box">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--emerald-deep);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Vista previa</div>
+        <div class="preview-bubble" id="previewBubble">Hola cliente 👋 desde el comercio tenemos una promo esta semana. ¡No te la pierdas!</div>
+      </div>
+
+      <button id="sendBtn" disabled>Enviar a 0 contactos</button>
+      <div class="note">
+        Cada envío llama a tu backend, que a su vez llama a la API de Meta con tu Access Token guardado como variable de entorno. Revisá el estado de cada mensaje en la lista de la izquierda.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let contacts = [];
+let sentIds = new Set();
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const fileInfo = document.getElementById('fileInfo');
+const listCard = document.getElementById('listCard');
+const listCount = document.getElementById('listCount');
+const contactList = document.getElementById('contactList');
+const templateText = document.getElementById('templateText');
+const previewBubble = document.getElementById('previewBubble');
+const sendBtn = document.getElementById('sendBtn');
+const templateName = document.getElementById('templateName');
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  if (e.dataTransfer.files[0]) parseFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files[0]) parseFile(e.target.files[0]);
+});
+
+function parseFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      contacts = rows.map((r, i) => {
+        const keys = {};
+        Object.keys(r).forEach(k => keys[k.toLowerCase().trim()] = r[k]);
+        return {
+          id: 'c-' + i,
+          nombre: String(keys['nombre'] || keys['contacto'] || keys['cliente'] || ''),
+          telefono: String(keys['telefono'] || keys['teléfono'] || keys['celular'] || keys['whatsapp'] || ''),
+          comercio: String(keys['comercio'] || keys['negocio'] || '')
+        };
+      }).filter(c => c.telefono);
+      sentIds = new Set();
+      fileInfo.textContent = file.name + ' — ' + contacts.length + ' contacto(s) detectado(s)';
+      renderList();
+    } catch (err) {
+      alert('No pude leer el archivo. Usá columnas: nombre, telefono, comercio.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderList() {
+  listCard.style.display = contacts.length ? 'block' : 'none';
+  listCount.textContent = contacts.length;
+  contactList.innerHTML = '';
+  contacts.forEach(c => {
+    const row = document.createElement('div');
+    row.className = 'contact-row' + (sentIds.has(c.id) ? ' sent' : '');
+    row.innerHTML = `
+      <div>
+        <span class="name">${c.nombre || 'Sin nombre'}</span>
+        <span class="meta">${c.telefono}${c.comercio ? ' · ' + c.comercio : ''}</span>
+      </div>
+      <span class="status-icon">${sentIds.has(c.id) ? '✅' : '⏳'}</span>
+    `;
+    contactList.appendChild(row);
+  });
+  updatePreview();
+  updateSendButton();
+}
+
+function updatePreview() {
+  const first = contacts[0];
+  const text = templateText.value
+    .replaceAll('{nombre}', first ? (first.nombre || 'cliente') : 'cliente')
+    .replaceAll('{comercio}', first ? (first.comercio || 'el comercio') : 'el comercio');
+  previewBubble.textContent = text;
+}
+
+function updateSendButton() {
+  const pending = contacts.length - sentIds.size;
+  sendBtn.textContent = 'Enviar a ' + pending + ' contacto' + (pending !== 1 ? 's' : '');
+  sendBtn.disabled = pending === 0 || !templateName.value.trim();
+}
+
+templateText.addEventListener('input', updatePreview);
+templateName.addEventListener('input', updateSendButton);
+
+sendBtn.addEventListener('click', async () => {
+  sendBtn.disabled = true;
+  const toSend = contacts.filter(c => !sentIds.has(c.id));
+  for (const c of toSend) {
+    sendBtn.textContent = 'Enviando... (' + (sentIds.size + 1) + '/' + contacts.length + ')';
+    try {
+      const resp = await fetch('/api/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: c.telefono,
+          templateName: templateName.value.trim(),
+          languageCode: 'es',
+          params: [c.nombre || 'cliente', c.comercio || '']
+        })
+      });
+      const data = await resp.json();
+      if (resp.ok) {
+        sentIds.add(c.id);
+      } else {
+        console.error('Error al enviar a', c.telefono, data);
+        alert('Error mandando a ' + c.telefono + ': revisá la consola (F12) para más detalle.');
+        break;
+      }
+    } catch (err) {
+      alert('Error de conexión: ' + err.message);
+      break;
+    }
+    renderList();
+    await new Promise(r => setTimeout(r, 350));
+  }
+  renderList();
+});
+</script>
+</body>
+</html>
