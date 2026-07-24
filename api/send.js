@@ -8,7 +8,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Método no permitido" });
   }
 
-  const { to, templateName, languageCode, params } = req.body || {};
+  const { to, templateName, languageCode, comercio, instagram } = req.body || {};
 
   if (!to || !templateName) {
     return res.status(400).json({ error: "Faltan datos: 'to' y 'templateName' son obligatorios" });
@@ -26,6 +26,23 @@ export default async function handler(req, res) {
   // Normaliza el teléfono: saca espacios, guiones, paréntesis
   const cleanTo = String(to).replace(/[^\d+]/g, "");
 
+  const components = [
+    {
+      type: "body",
+      parameters: [{ type: "text", text: String(comercio || "") }],
+    },
+  ];
+
+  // Botón dinámico "Ver más" -> completa el {{2}} de la URL de Instagram
+  if (instagram) {
+    components.push({
+      type: "button",
+      sub_type: "url",
+      index: "0",
+      parameters: [{ type: "text", text: String(instagram) }],
+    });
+  }
+
   const body = {
     messaging_product: "whatsapp",
     to: cleanTo,
@@ -33,9 +50,7 @@ export default async function handler(req, res) {
     template: {
       name: templateName,
       language: { code: languageCode || "es" },
-      ...(params && params.length
-        ? { components: [{ type: "body", parameters: params.map((p) => ({ type: "text", text: String(p) })) }] }
-        : {}),
+      components,
     },
   };
 

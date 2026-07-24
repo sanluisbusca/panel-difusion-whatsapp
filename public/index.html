@@ -142,7 +142,7 @@
         <div id="dropzone">
           <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" />
           <p>Arrastrá tu Excel acá, o hacé click para elegirlo</p>
-          <div class="hint">columnas: nombre · telefono · comercio</div>
+          <div class="hint">columnas: nombre · telefono · comercio · instagram</div>
         </div>
         <div id="fileInfo"></div>
       </div>
@@ -158,10 +158,10 @@
       <div class="card">
         <h2>Mensaje de la promo</h2>
         <label class="field-label">Nombre de la plantilla aprobada por Meta</label>
-        <input type="text" id="templateName" placeholder="ej: promo_semanal" />
-        <label class="field-label">Texto de referencia (para la vista previa — debe coincidir con tu plantilla aprobada)</label>
-        <textarea id="templateText" rows="4">Hola {nombre} 👋 desde {comercio} tenemos una promo esta semana. ¡No te la pierdas!</textarea>
-        <div class="note">La plantilla real (con sus variables numeradas {{1}}, {{2}}) tiene que estar creada y aprobada en Meta Business Manager antes de poder mandarla. Este campo de texto es solo para que veas la vista previa acá.</div>
+        <input type="text" id="templateName" placeholder="ej: promo_comercio" value="promo_comercio" />
+        <label class="field-label">Texto de referencia (vista previa — usa el nombre del comercio de cada fila)</label>
+        <textarea id="templateText" rows="4">¡Hola! 👋 {comercio} tiene una promo especial esta semana. No te la pierdas, mirá los detalles antes de que se termine.</textarea>
+        <div class="note">El botón "Ver más" de la plantilla usa la columna <code>instagram</code> del Excel para armar el link a cada comercio.</div>
       </div>
 
       <div class="preview-box">
@@ -219,7 +219,8 @@ function parseFile(file) {
           id: 'c-' + i,
           nombre: String(keys['nombre'] || keys['contacto'] || keys['cliente'] || ''),
           telefono: String(keys['telefono'] || keys['teléfono'] || keys['celular'] || keys['whatsapp'] || ''),
-          comercio: String(keys['comercio'] || keys['negocio'] || '')
+          comercio: String(keys['comercio'] || keys['negocio'] || ''),
+          instagram: String(keys['instagram'] || keys['ig'] || keys['usuario_instagram'] || '')
         };
       }).filter(c => c.telefono);
       sentIds = new Set();
@@ -255,9 +256,11 @@ function renderList() {
 function updatePreview() {
   const first = contacts[0];
   const text = templateText.value
-    .replaceAll('{nombre}', first ? (first.nombre || 'cliente') : 'cliente')
     .replaceAll('{comercio}', first ? (first.comercio || 'el comercio') : 'el comercio');
   previewBubble.textContent = text;
+  if (first && first.instagram) {
+    previewBubble.textContent += '\n[Botón: Ver más → instagram.com/' + first.instagram + ']';
+  }
 }
 
 function updateSendButton() {
@@ -282,7 +285,8 @@ sendBtn.addEventListener('click', async () => {
           to: c.telefono,
           templateName: templateName.value.trim(),
           languageCode: 'es',
-          params: [c.nombre || 'cliente', c.comercio || '']
+          comercio: c.comercio || '',
+          instagram: c.instagram || ''
         })
       });
       const data = await resp.json();
